@@ -27,4 +27,4 @@ node tests/two-phones.mjs   # zwei echte Browser (braucht Playwright)
 ```
 
 ## Stand
-Version 0.3.0: Grundsystem und Probelevel „Das Lichtwerk“. Offen: Levelauswahl, Level-Editor, eigene TURN-Zugangsdaten falls Mobilfunk-Verbindungen scheitern.
+Version 0.4.0: Grundsystem und Probelevel „Das Lichtwerk“. Offen: Levelauswahl, Level-Editor, eigene TURN-Zugangsdaten falls Mobilfunk-Verbindungen scheitern.
