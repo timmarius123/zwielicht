@@ -268,7 +268,7 @@ export class Sim {
       }
     }
     // Partner reicht von oben die Hand
-    if (q.pose && !p.ground && p.mode === 0 && !p.boost) { const dx = Math.abs(b.x - q.b.x), dy = q.b.y - b.y; if (dx < 1.4 && dy > .5 && dy < T.pullReach) { p.mode = MODE.PULL; p.mt = 0; p.sx = b.x; p.sy = b.y; p.mref = 0; p.mx = q.b.x; p.my = q.b.y + .02; q.kick = T.pullFrames; b.vx = b.vy = 0; this.shape(p); } }
+    if (q.pose && !p.ground && p.mode === 0 && !p.boost) { const dx = Math.abs(b.x - q.b.x), dy = q.b.y - b.y; if (dx < T.pullWide && dy > .5 && dy < T.pullReach) { p.mode = MODE.PULL; p.mt = 0; p.sx = b.x; p.sy = b.y; p.mref = 0; p.mx = q.b.x; p.my = q.b.y + .02; q.kick = T.pullFrames; b.vx = b.vy = 0; this.shape(p); } }
     p.drop = p.drop; b.drop = p.drop;
   }
   preGround() {

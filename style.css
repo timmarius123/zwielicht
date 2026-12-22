@@ -18,6 +18,7 @@ button{font:inherit;color:inherit}
 .menu #bPause,.menu #bSwap,.menu .act{display:none}
 #title{position:absolute;left:0;right:0;top:20%;text-align:center;font:600 34px/1.1 Georgia,"Iowan Old Style",serif;opacity:0;transition:opacity 1.2s;pointer-events:none;text-shadow:0 2px 24px rgba(0,0,0,.45)}#title.on{opacity:1}
 #note{position:absolute;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);background:rgba(20,30,34,.72);border-radius:14px;padding:9px 16px;font-size:14px;max-width:62%;text-align:center}
+#hint{position:absolute;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:36%;background:rgba(16,28,32,.78);border-radius:14px;padding:9px 15px;font-size:15px;line-height:1.3;text-align:center;opacity:0;transition:opacity .35s;pointer-events:none}#hint.on{opacity:1}.menu #hint{opacity:0}
 #menu{position:absolute;inset:0;display:none;overflow:auto;touch-action:pan-y;padding:calc(16px + env(safe-area-inset-top)) calc(26px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(30px + env(safe-area-inset-left));background:linear-gradient(90deg,rgba(14,26,30,.86) 0,rgba(14,26,30,.62) 46%,rgba(14,26,30,0) 78%)}
 .menu #menu{display:flex}#menu>div{margin:auto 0;width:min(430px,100%)}#menu>.wide{width:min(720px,100%)}
 h1{font:600 50px/1 Georgia,"Iowan Old Style",serif;margin:0 0 6px;letter-spacing:-.01em}h2{font:600 27px/1.1 Georgia,"Iowan Old Style",serif;margin:0 0 8px}
