@@ -12,8 +12,8 @@ const swingOff = (b, i, land, y) => {
 export const RUN = [
   b => { // Waldrand
     for (const i of [0, 1]) { b.hop(i, 19.6, 1, () => b.p(i).g && b.p(i).x > 22.6); b.go(i, 26.5); b.go(i, 32.6, 900, -1); b.set(i, 0); b.wait(3); b.go(i, 35.5);
-      b.set(i, .6, 0, J); b.until(() => b.p(i).g && b.p(i).y > 3.9, 200, 'Pilz'); b.set(i); b.wait(4); rope(b, i, 45.6, 48.3, 51, 4); b.set(i); b.go(i, 53 + i); }
-    b.boostUp(0, 1, 56.4, 1, 8); b.pullUp(1, 0, 57, 1, 8); b.go(1, 61.5); b.go(0, 61);
+      b.set(i, .6, 0, J); b.until(() => b.p(i).g && b.p(i).y > 3.9, 200, 'Pilz'); b.set(i); b.wait(4); rope(b, i, 45.6, 48.3, 51, 4); b.set(i); b.go(i, 59 + i); }
+    b.boostUp(0, 1, 62.4, 1, 8); b.pullUp(1, 0, 63, 1, 8); b.go(1, 67.5); b.go(0, 67);
   },
   b => { // Gärtnerei
     b.go(0, 5.6); b.go(1, 6.3); b.set(0, 1); b.set(1, 1); const c = () => b.s.ents.find(e => e.o.look === 'schwer' && e.t === 'crate' && e.sec === 1).b.x - b.s.L.sections[1].x;

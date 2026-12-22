@@ -24,7 +24,7 @@ export class CharAnim {
     const w = Math.sin(this.ph), run = Math.min(1, sp / 3); let a = [w * .2 * run + .03, .3 - Math.abs(w) * .05 * run, -w * .2 * run + .03, .3 - Math.abs(w) * .05 * run];
     if (s.air) a = [.24, -.02 - s.vy * .012, -.2, .02 - s.vy * .012]; if (s.duck) a = [.2, .2, .08, .22];
     if (s.grab) a = [.36, .06, .34, .1]; if (s.pose) a = s.reach ? [.3, .34, .18, .36] : [.26, .22, .22, .24]; if (s.hold) a = [.12, -.42, -.1, -.42]; if (s.use) { const c = this.t * 6 * (s.turn ? 1 : 0); a = [.36 + Math.cos(c) * .09, .06 + Math.sin(c) * .09, .33 + Math.cos(c) * .09, .1 + Math.sin(c) * .09]; }
-    if (s.mode === 1) a = [.03, -.4, .0, -.3]; if (s.mode === 3) a = [.12, -.28 + w * .1, .1, -.28 - w * .1]; if (s.mode === 2) a = [.26, -.2 + s.prog * .5, .22, -.18 + s.prog * .5]; if (s.mode === 4) a = [.1, -.42, .02, -.4]; if (s.glide) a = [.06, -.36, -.18, .1]; if (s.kick) a = [.34, -.12, .3, -.1];
+    if (s.mode === 1) a = [-.06, -.33, .07, -.2]; if (s.mode === 3) a = [.12, -.28 + w * .1, .1, -.28 - w * .1]; if (s.mode === 2) a = [.26, -.2 + s.prog * .5, .22, -.18 + s.prog * .5]; if (s.mode === 4) a = [.1, -.42, .02, -.4]; if (s.glide) a = [.06, -.36, -.18, .1]; if (s.kick) a = [.34, -.12, .3, -.1];
     if (s.cheer) a = [.22, -.36 + Math.sin(this.t * 9) * .06, -.22, -.36 - Math.sin(this.t * 9) * .06];
     const k = Math.min(1, dt * (s.use ? 24 : 15)); for (let i = 0; i < 4; i++) this.arm[i] += (a[i] - this.arm[i]) * k;
   }

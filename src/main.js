@@ -46,7 +46,7 @@ function hud(info) {
   if (info.sec !== G.sec) { G.sec = info.sec; const s = G.sim.L.sections[info.sec]; $('#title').textContent = s.name; $('#title').classList.add('on'); clearTimeout(G.tt); G.tt = setTimeout(() => $('#title').classList.remove('on'), 2600); if (!G.ses.send || G.me === 0) store.set('last', { file: levels[lvIndex]?.file, sec: Math.min(info.sec, G.sim.cp) }); }
   const p = G.sim.P[G.me], [c] = G.sim.context(p), q = G.sim.P[1 - G.me], near = Math.abs(p.b.x - q.b.x) < 2.5; hint(p, q); const name = { socket: 'Ein-setzen', throw: 'Werfen', item: 'Nehmen', lever: 'Hebel', crank: 'Kurbeln', crate: 'Fest-halten', pose: q.mode === MODE.DEAD ? 'Greifen' : Math.abs(p.b.x - q.b.x) < 8 && q.b.y < p.b.y - 1.6 ? 'Hand reichen' : near && Math.abs(q.b.y - p.b.y) < 1.6 ? 'Räuber-leiter' : 'Greifen' }[c]; if (name !== G.gl) { G.gl = name; $('#gl').textContent = name.replace('-', '\u00ad'); $('#bGrab').classList.toggle('hot', name !== 'Greifen'); }
   const stall = G.ses.send && G.ses.stalled > 45; if (stall !== G.waiting) { G.waiting = stall; note(stall ? 'Warte auf ' + (G.looks[1 - G.me].name || 'dein Gegenüber') + ' …' : ''); }
-  if (G.sim.done && !G.doneShown && (!G.ses.send || G.ses.conf > (G.doneF ??= G.ses.f))) { G.doneShown = true; snd.play('done'); setTimeout(() => { if (G.mode === 'play') show('done'); }, 3600); }
+  if (G.sim.done && !G.doneShown && (!G.ses.send || G.ses.conf > (G.doneF ??= G.ses.f))) { G.doneShown = true; snd.play('done'); setTimeout(() => { if (G.mode === 'play') { windowed(); show('done'); } }, 3600); }
 }
 // Hinweise: erscheinen erst, wenn man an einer Stelle eine Weile hängt, an der nur Zusammenarbeit hilft
 const H = { key: '', t: 0 };
@@ -99,11 +99,14 @@ const AFTER = {
 function saveLooks() { store.set('looks', myLooks); if (G.mode === 'menu') G.looks = myLooks.map(l => ({ ...l })); }
 function status(t) { const s = $('#st'); if (s) s.textContent = t; else if (G.mode === 'play') note(t); }
 async function immersive() { snd.start(); if (PREVIEW) return; try { await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); await screen.orientation?.lock?.('landscape'); } catch { /* iPhone: über den Home-Bildschirm */ } wake(); }
+// Vollbild nur beim Spielen. In Menü und Pause sind die Leisten des Handys normal da.
+const APP = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+async function windowed(force) { try { if (document.fullscreenElement && (APP || force)) await document.exitFullscreen(); } catch { /* egal */ } }
 async function wake() { try { G.wl = await navigator.wakeLock?.request('screen'); } catch { /* egal */ } }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { last = performance.now(); if (G.mode === 'play') { wake(); snd.start(); } } else snd.c?.suspend?.(); });
 
 function play() { G.mode = 'play'; G.sec = -1; G.doneF = undefined; acc = 0; hide(); note(''); $('#bSwap').hidden = !!G.ses.send; }
-function leave() { G.net?.stop(); G.net = null; G.mode = 'menu'; G.me = 0; G.looks = myLooks.map(l => ({ ...l })); note(''); history.replaceState(null, '', location.pathname + location.search); load(levels[lvIndex].json); show('home'); }
+function leave() { windowed(true); G.net?.stop(); G.net = null; G.mode = 'menu'; G.me = 0; G.looks = myLooks.map(l => ({ ...l })); note(''); history.replaceState(null, '', location.pathname + location.search); load(levels[lvIndex].json); show('home'); }
 let pending = null;
 function connect(isHost, code) {
   G.net?.stop(); G.me = isHost ? 0 : 1; const mine = store.get('looks', null) ? myLooks[0] : cleanLook({}, DEFAULTS[isHost ? 0 : 1]); G.looks = isHost ? [mine, cleanLook({}, DEFAULTS[1])] : [cleanLook({}, DEFAULTS[0]), mine];
@@ -134,15 +137,15 @@ async function act(a, el) {
     case 'host-go': { immersive(); let c = store.get('room', null); if (!/^[A-Z2-9]{5}$/.test(c || '')) store.set('room', c = newCode()); show('wait', c); connect(true, c); break; }
     case 'join-go': { const c = $('#code').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length !== 5) { $('#code').focus(); break; } immersive(); store.set('join', c); show('joining', c); connect(false, c); break; }
     case 'share': { const url = location.origin + location.pathname + '#raum=' + G.net.code, d = { title: 'Zwielicht', text: 'Komm in meinen Raum ' + G.net.code, url }; try { if (navigator.share) await navigator.share(d); else { await navigator.clipboard.writeText(url); el.textContent = 'Link kopiert'; } } catch { /* abgebrochen */ } break; }
-    case 'leave': leave(); break; case 'go': hide(); break; case 'pause': show('pause'); G.paused = true; break; case 'chap': show('chap'); break; case 'mute': snd.mute(snd.on); store.set('mute', !snd.on); show('pause'); break;
-    case 'reset': G.resetT = 60; hide(); break; case 'jump': G.sim.jumpTo(i); V.init(); snapshotSound(); if (G.ses.send) G.ses.sync(); G.sec = -1; G.doneShown = false; G.doneF = undefined; hide(); break;
+    case 'leave': leave(); break; case 'go': immersive(); hide(); break; case 'pause': windowed(); show('pause'); G.paused = true; break; case 'chap': show('chap'); break; case 'mute': snd.mute(snd.on); store.set('mute', !snd.on); show('pause'); break;
+    case 'reset': immersive(); G.resetT = 60; hide(); break; case 'jump': immersive(); G.sim.jumpTo(i); V.init(); snapshotSound(); if (G.ses.send) G.ses.sync(); G.sec = -1; G.doneShown = false; G.doneF = undefined; hide(); break;
   }
 }
 menu.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) act(b.dataset.a, b); });
 $('#bPause').onclick = () => act('pause');
 const swap = () => { if (G.mode !== 'play' || G.ses.send) return; const v = input.read(), b = v >> 10 & BTN.GRAB, y = v >> 5 & 31, pose = b || (G.sim.P[G.me].pose || G.sim.P[G.me].use ? BTN.GRAB : 0); const next = 8 | (y < 4 ? y : 8) << 5 | pose << 10; G.me = 1 - G.me; G.frozen = next; G.ses.me = G.me; };
 $('#bSwap').onclick = swap; addEventListener('keydown', e => { if (e.code === 'Tab') { e.preventDefault(); swap(); } if (e.code === 'Escape' && G.mode === 'play') G.paused ? hide() : act('pause'); });
-addEventListener('resize', () => { fit(); R.resize(); });
+addEventListener('resize', () => { fit(); R.dirty = true; }); // Größe erst beim nächsten Bild ändern, sonst blitzt es
 
 (async () => {
   if (window.ZW_LEVELS) levels = window.ZW_LEVELS; else { levels = await (await fetch('levels/index.json')).json(); for (const l of levels) l.json = await (await fetch('levels/' + l.file)).json(); }

@@ -9,7 +9,7 @@ export const packInput = (x, y, b) => (Math.round(clamp(x, -1, 1) * 8) + 8) | ((
 export const NEUTRAL = packInput(0, 0, 0);
 export const MODE = { WALK: 0, ROPE: 1, MANTLE: 2, VINE: 3, PULL: 4, DEAD: 5 };
 const STAND = [[0, 0, .3], [0, .3, .3], [0, .6, .3]], DUCK = [[0, 0, .3], [0, .05, .3]];
-const PF = ['mode', 'mt', 'sx', 'sy', 'mx', 'my', 'mref', 'ref', 'rs', 'hold', 'grab', 'goff', 'use', 'face', 'ground', 'gid', 'nx', 'ny', 'coyote', 'jbuf', 'pj', 'pg', 'duck', 'boost', 'pose', 'cool', 'drop', 'swim', 'wind', 'cp', 'stuck', 'air', 'deaths', 'rt', 'wall', 'kick', 'ow', 'glide'];
+const PF = ['mode', 'mt', 'sx', 'sy', 'mx', 'my', 'mref', 'ref', 'rs', 'hold', 'grab', 'goff', 'use', 'face', 'ground', 'gid', 'nx', 'ny', 'coyote', 'jbuf', 'pj', 'pg', 'duck', 'boost', 'pose', 'cool', 'drop', 'swim', 'wind', 'cp', 'stuck', 'air', 'deaths', 'rt', 'wall', 'kick', 'ow', 'glide', 'push'];
 
 function compile(s) { // "a&!b|c" -> ODER von UND-Gruppen, Werte 0..1
   if (s === undefined) return null;
@@ -157,8 +157,11 @@ export class Sim {
       else if (e.t === 'wire' || e.t === 'lamp' || e.t === 'gear') s[0] += clamp(this.read(e) - s[0], -.06, .06);
       else if (e.t === 'rope') {
         const on = this.P.filter(p => p.mode === 1 && p.ref === e.i + 1); let l = o.len * .8; if (on.length) l = Math.max(...on.map(p => p.rs));
-        const [sn] = sincos(s[0]); s[1] += -T.ropeG / l * sn * DT; s[1] *= 1 - (on.length ? .12 : .9) * DT; s[0] += s[1] * DT;
-        if (s[0] > 1.25) { s[0] = 1.25; if (s[1] > 0) s[1] = 0; } if (s[0] < -1.25) { s[0] = -1.25; if (s[1] < 0) s[1] = 0; }
+        // Echtes Pendel ohne Anschlag. Schwung holen bringt umso weniger, je mehr Energie schon drin ist,
+        // dadurch läuft der Ausschlag sanft gegen ropeMax statt dagegenzustoßen.
+        const [sn, cs] = sincos(s[0]), top = 1 - sincos(T.ropeMax)[1], en = (s[1] * s[1] * l / (2 * T.ropeG) + 1 - cs) / top;
+        for (const p of on) { const x = p.push, with_ = x * s[1] > 0, k = with_ ? Math.sqrt(clamp(1 - en, 0, 1)) : 1; s[1] += x * T.ropePump * cs * k * DT / l; }
+        s[1] += -T.ropeG / l * sn * DT; s[1] *= 1 - (on.length ? en > 1 ? 1.5 : .06 : .9) * DT; s[0] += s[1] * DT;
       } else if (e.t === 'bounce' && s[0] > 0) s[0] = Math.max(0, s[0] - .06);
     }
   }
@@ -199,10 +202,10 @@ export class Sim {
       if (t >= 1) { p.mode = 0; p.ground = 1; p.coyote = T.coyote; p.cool = 6; this.shape(p); } return;
     }
     if (p.mode === MODE.ROPE) {
-      const e = this.ents[p.ref - 1], [sn, cs] = sincos(e.s[0]), len = e.o.len;
-      e.s[1] += I.x * T.ropePump * cs * DT / Math.max(1.5, p.rs) * 1.6; p.rs = clamp(p.rs - I.y * T.ropeClimb * DT, .9, len);
-      const x = e.x + sn * p.rs, y = e.y - cs * p.rs - .65; b.vx = (x - b.x) / DT; b.vy = (y - b.y) / DT; b.x = x; b.y = y; if (Math.abs(I.x) > .3) p.face = I.x > 0 ? 1 : -1;
-      if (p.jbuf) { p.jbuf = 0; const v = e.s[1] * p.rs; b.vx = v * cs * 1.15 + I.x * 1.6; b.vy = v * sn + (I.y < -.5 ? 0 : T.ropeJump); p.mode = 0; p.ref = 0; p.cool = 28; p.boost = 1; this.shape(p); }
+      const e = this.ents[p.ref - 1], [sn, cs] = sincos(e.s[0]), len = e.o.len; p.push = I.x; p.rs = clamp(p.rs - I.y * T.ropeClimb * DT, .9, len);
+      // Hände am Seil, der Körper hängt in Seilrichtung darunter. Die ersten Bilder nach dem Zugreifen gleiten weich hinein.
+      const r = p.rs + T.ropeHang, k = Math.min(1, ++p.mt / 8), x = e.x + sn * r, y = e.y - cs * r; b.x = p.sx + (x - p.sx) * k; b.y = p.sy + (y - p.sy) * k; if (Math.abs(I.x) > .3) p.face = I.x > 0 ? 1 : -1;
+      if (p.jbuf) { p.jbuf = 0; const v = e.s[1] * r; b.vx = v * cs * 1.1 + I.x * 1.4; b.vy = v * sn + (I.y < -.5 ? 0 : T.ropeJump); p.mode = 0; p.ref = 0; p.push = 0; p.cool = 28; p.boost = 1; this.shape(p); }
       else { b.vx = 0; b.vy = 0; } return;
     }
     if (p.mode === MODE.VINE) {
@@ -237,7 +240,7 @@ export class Sim {
     for (const e of this.ents) {
       if (e.t === 'wind' && e.s[0] > .2 && Math.abs(b.x - e.x) < e.w / 2 && b.y > e.y - .2 && b.y < e.y + e.h) { p.wind = 1; if (I.j && !p.hold) { grav = 0; b.vy += clamp((e.o.v || T.windUp) * e.s[0] - b.vy, -60 * DT, 42 * DT); p.boost = 1; p.wind = 2; p.glide = 1; if (e.o.vx) b.vx += e.o.vx * DT * 8; } else grav *= .75; }
       else if (e.t === 'bounce' && b.vy <= .5 && Math.abs(b.x - e.x) < e.w / 2 + .15 && b.y - .3 < e.y + .22 && b.y > e.y - .2) { b.vy = (e.o.v || 13) * (I.j ? 1.08 : 1); p.boost = 1; p.jbuf = 0; p.coyote = 0; e.s[0] = 1; p.ground = 0; }
-      else if (e.t === 'rope' && !g && !p.hold && p.cool === 0 && this.near(e)) { const [sn, cs] = sincos(e.s[0]), hx = b.x - e.x, hy = b.y + .65 - e.y, s = hx * sn - hy * cs, d = hx * cs + hy * sn; if (s > 1 && s < e.o.len + .35 && Math.abs(d) < .42) { p.mode = MODE.ROPE; p.ref = e.i + 1; p.rs = Math.min(s, e.o.len); e.s[1] += (b.vx * cs) / p.rs * .75; p.jbuf = 0; this.shape(p); return; } }
+      else if (e.t === 'rope' && !g && !p.hold && p.cool === 0 && this.near(e)) { const [sn, cs] = sincos(e.s[0]), hx = b.x - e.x, hy = b.y + T.ropeHang - e.y, s = hx * sn - hy * cs, d = hx * cs + hy * sn; if (s > 1 && s < e.o.len + .35 && Math.abs(d) < .42) { p.mode = MODE.ROPE; p.ref = e.i + 1; p.rs = Math.min(s, e.o.len); e.s[1] += (b.vx * cs + b.vy * sn) / (p.rs + T.ropeHang) * .8; p.mt = 0; p.sx = b.x; p.sy = b.y; p.push = 0; p.jbuf = 0; this.shape(p); return; } }
       else if (e.t === 'vine' && !p.hold && p.cool === 0 && Math.abs(b.x - e.x) < e.w / 2 + .15 && b.y > e.y - .3 && b.y < e.y + e.h && (I.y > .45 || (!g && Math.abs(I.x) < .3 && b.vy < 2 && I.y > -.3))) { p.mode = MODE.VINE; p.ref = e.i + 1; this.shape(p); return; }
     }
     b.vy = Math.max(p.glide && I.j && !p.hold ? -T.glide : -T.maxFall, b.vy - grav * DT);
