@@ -1,0 +1,6 @@
+// Baut eine einzelne HTML-Datei (Vorschau zum Allein-Testen): node tools/bundle.mjs ziel.html
+import { createRequire } from 'module'; import fs from 'fs'; import path from 'path';
+const { buildSync } = createRequire('/opt/npm-tools/node_modules/')('esbuild'), root = path.resolve(import.meta.dirname, '..'), rd = f => fs.readFileSync(path.join(root, f), 'utf8');
+const js = buildSync({ entryPoints: [path.join(root, 'src/main.js')], bundle: true, format: 'esm', write: false, charset: 'utf8' }).outputFiles[0].text, lv = JSON.parse(rd('levels/index.json')).map(l => ({ ...l, json: JSON.parse(rd('levels/' + l.file)) }));
+let h = rd('index.html').replace(/<link rel="manifest".*\n/, '').replace('<link rel="stylesheet" href="style.css">', '<meta name="claude:search" content="Zwielicht: Vorschau eines Koop-Jump-and-Run für zwei Figuren im Querformat. Warme Schattenriss-Welt mit Wald, Wasserwerk und Leuchtturm, Physikrätseln mit Kisten, Kurbeln, Seilen und Wasser. Allein spielbar mit Figurenwechsel.">\n<style>' + rd('style.css') + '</style>');
+h = h.replace('<script type="module" src="src/main.js"></script>', () => `<script>window.ZW_PREVIEW=true;window.ZW_LEVELS=${JSON.stringify(lv).replace(/</g, '\\u003c')}</script>\n<script type="module">\n${js.replace(/<\/script/g, '<\\/script')}\n</script>`); fs.writeFileSync(process.argv[2], h); console.log(h.length);
