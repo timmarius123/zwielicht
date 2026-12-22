@@ -50,7 +50,11 @@ export class CharAnim {
       c.fillStyle = shade(top, .2); c.beginPath(); c.roundRect(-.13, hipY - .02, .13, .035, .012); c.fill();
     }
     if (ST) { // offene, weich fallende Strickjacke über weißem Oberteil
-      c.fillStyle = '#c94f58'; c.beginPath(); c.arc(lx + .125, shY + .1, .017, 0, 7); c.fill(); c.save(); c.beginPath(); c.moveTo(lx + .05, shY - .06); c.quadraticCurveTo(lx - .1, shY - .09, lx - .17 * W, shY - .01); c.quadraticCurveTo(-.27 * W, hipY, -.27 * W + hl0 * .05, hipY + .17); c.quadraticCurveTo(-.1, hipY + .22, .07 + hl0 * .03, hipY + .17); c.quadraticCurveTo(.03, (hipY + shY) / 2, lx + .05, shY - .06); c.closePath(); c.fillStyle = cream; c.fill(); c.clip(); c.fillStyle = navy; const y0 = shY - .02, sh = (hipY + .22 - y0) / 4.5; for (let i = 0; i < 5; i++) { c.beginPath(); c.moveTo(-.4, y0 + i * sh); c.quadraticCurveTo(-.1, y0 + i * sh + .03, .2, y0 + i * sh); c.lineTo(.2, y0 + i * sh + sh * .5); c.quadraticCurveTo(-.1, y0 + i * sh + sh * .5 + .03, -.4, y0 + i * sh + sh * .5); c.fill(); } c.restore(); c.strokeStyle = navy; c.lineWidth = .028; c.beginPath(); c.moveTo(lx + .05, shY - .05); c.quadraticCurveTo(.03, (hipY + shY) / 2, .07 + hl0 * .03, hipY + .17); c.stroke();
+      const y0 = shY - .02, yb = hipY + .15, sh = (yb + .05 - y0) / 4.5, sway = hl0 * .05;
+      const knit = path => { c.save(); c.beginPath(); path(); c.closePath(); c.fillStyle = cream; c.fill(); c.clip(); c.fillStyle = navy; for (let i = 0; i < 5; i++) { const y = y0 + i * sh; c.beginPath(); c.moveTo(-.4, y); c.quadraticCurveTo(0, y + .03, .4, y); c.lineTo(.4, y + sh * .5); c.quadraticCurveTo(0, y + sh * .5 + .03, -.4, y + sh * .5); c.fill(); } c.restore(); };
+      knit(() => { c.moveTo(lx + .1, shY - .03); c.quadraticCurveTo(lx * .5 + .2 * W, (hipY + shY) / 2, .215 * W + sway, yb - .01); c.lineTo(.15 + sway, yb + .01); c.quadraticCurveTo(lx * .5 + .15, (hipY + shY) / 2, lx + .1, shY - .03); }); // Vorderteil auf der anderen Seite
+      knit(() => { c.moveTo(lx + .06, shY - .06); c.quadraticCurveTo(lx - .08, shY - .09, lx - .155 * W, shY - .01); c.quadraticCurveTo(lx * .4 - .22 * W, hipY, -.215 * W + sway, yb); c.quadraticCurveTo(-.06, yb + .05, .095 + sway, yb + .01); c.quadraticCurveTo(lx * .5 + .065, (hipY + shY) / 2, lx + .06, shY - .06); });
+      c.strokeStyle = navy; c.lineWidth = .026; c.beginPath(); c.moveTo(lx + .06, shY - .05); c.quadraticCurveTo(lx * .5 + .065, (hipY + shY) / 2, .095 + sway, yb + .01); c.stroke();
     }
     if (!WI && !ST) { c.strokeStyle = shade(top, -.35); c.lineWidth = .018; c.beginPath(); c.moveTo(lx + .05, shY + .02); c.lineTo(.06, hipY + .07); c.stroke(); }
     // Kopf
@@ -61,7 +65,7 @@ export class CharAnim {
     if (back === 'zopf') { c.beginPath(); c.moveTo(-.18, -.1); c.quadraticCurveTo(-.5 + hl * .5, -.12 - hl * .3, -.46 + hl * .9, .3 - hl * .3); c.quadraticCurveTo(-.33 + hl * .4, .1, -.15, .06); c.fill(); c.fillStyle = '#e8b04a'; c.beginPath(); c.arc(-.215, -.06, .04, 0, 7); c.fill(); }
     if (back === 'dutt') { c.beginPath(); c.arc(-.12 + hl * .12, -.29, .115, 0, 7); c.fill(); }
     const f = c.createRadialGradient(.07, -.05, .03, 0, 0, R * 1.15); f.addColorStop(0, shade(skin, .16)); f.addColorStop(1, shade(skin, -.12)); c.fillStyle = f; c.beginPath(); c.ellipse(0, 0, R * 1.02, R, 0, 0, 7); c.fill();
-    c.fillStyle = 'rgba(224,104,84,.3)'; c.beginPath(); c.ellipse(.13, .075, .045, .03, 0, 0, 7); c.fill();
+    c.fillStyle = 'rgba(226,112,96,.2)'; c.beginPath(); c.ellipse(.02, .062, .03, .02, 0, 0, 7); c.fill(); c.beginPath(); c.ellipse(.203, .056, .018, .017, 0, 0, 7); c.fill(); // zarte Wangen links und rechts vom Mund
     // Gesicht
     const bl = this.blink < 0 ? .12 : 1, ey = -.005 + d * .01 - Math.max(-.03, Math.min(.03, s.vy * .004)); c.fillStyle = '#231a18'; for (const x of [.07, .175]) { c.beginPath(); c.ellipse(x, ey, .021, .037 * bl, 0, 0, 7); c.fill(); if (bl === 1) { c.fillStyle = '#fff'; c.beginPath(); c.arc(x + .008, ey - .014, .008, 0, 7); c.fill(); c.fillStyle = '#231a18'; } }
     c.strokeStyle = '#6d3a30'; c.lineWidth = .016; c.beginPath(); if (s.cheer || s.glide || s.kick) { c.fillStyle = '#8c3b35'; c.arc(.125, .085, .035, 0, Math.PI); c.fill(); } else if (s.air && s.vy < -7) { c.arc(.13, .1, .022, 0, 7); c.stroke(); } else { c.arc(.12, .075, .035, .3, 2.6); c.stroke(); }
