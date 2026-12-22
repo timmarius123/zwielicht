@@ -1,5 +1,5 @@
 // Alle Stellschrauben fürs Spielgefühl. Einheiten: Meter, Sekunden. Beide Handys brauchen dieselben Werte.
-export const VERSION = '0.1.0';
+export const VERSION = '0.1.1';
 export const DT = 1 / 60;
 export const T = {
   gravity: 26, fallMul: 1.2, cutMul: 2.3, maxFall: 16,

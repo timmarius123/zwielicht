@@ -1,6 +1,7 @@
 // Verbindung zweier Handys per WebRTC. PeerJS vermittelt nur den Kontakt, danach reden die Geräte direkt.
 const PREFIX = 'zwielicht-koop-v1-';
 const CDN = ['https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js', 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'];
+const CHUNK = 3500; // PeerJS erlaubt 16300 Byte je Nachricht, doppeltes Maskieren von Anführungszeichen eingerechnet
 const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(5)), v => ABC[v % 32]).join('');
 async function lib() {
@@ -30,11 +31,11 @@ export class Net {
     });
   }
   again(ms) { clearTimeout(this.re); this.re = setTimeout(() => { if (this.dead || this.live()) return; try { this.peer.destroy(); } catch { /* egal */ } this.open(); }, ms); }
-  dial() { if (this.dead || !this.peer || this.peer.disconnected || this.peer.destroyed) return; this.on.status('Suche Raum ' + this.code + ' …'); this.dialed = performance.now(); this.retry = 12; this.use(this.peer.connect(PREFIX + this.code, { reliable: false, serialization: 'json' })); }
+  dial() { if (this.dead || !this.peer || this.peer.disconnected || this.peer.destroyed) return; this.tries = (this.tries || 0) + 1; this.on.status(this.tries < 3 ? 'Suche Raum ' + this.code + ' …' : 'Raum ' + this.code + ' antwortet nicht. Ich versuche es weiter. Am besten beide ins selbe WLAN gehen.'); this.dialed = performance.now(); this.retry = 12; this.use(this.peer.connect(PREFIX + this.code, { reliable: false, serialization: 'json' })); }
   live() { return this.conn && this.conn.open; }
   use(c) {
     const old = this.conn; this.conn = c;
-    c.on('open', () => { if (this.conn !== c) return; if (old && old !== c) try { old.close(); } catch { /* egal */ } this.seen = performance.now(); this.on.open(); });
+    c.on('open', () => { if (this.conn !== c) return; if (old && old !== c) try { old.close(); } catch { /* egal */ } this.tries = 0; this.seen = performance.now(); this.on.open(); });
     c.on('data', d => { if (this.conn !== c) return; this.seen = performance.now(); this.receive(d); });
     c.on('close', () => { if (this.conn === c) this.lost(); });
   }
@@ -46,7 +47,7 @@ export class Net {
   }
   send(o) {
     const c = this.conn; if (!c || !c.open) return; const s = JSON.stringify(o);
-    try { if (s.length < 9000) c.send(s); else { const id = ++this.pid, n = Math.ceil(s.length / 9000); for (let k = 0; k < n; k++) c.send('#' + JSON.stringify([id, k, n, s.slice(k * 9000, k * 9000 + 9000)])); } } catch { /* Verbindung gerade weg */ }
+    try { if (s.length < CHUNK) c.send(s); else { const id = ++this.pid, n = Math.ceil(s.length / CHUNK); for (let k = 0; k < n; k++) c.send('#' + JSON.stringify([id, k, n, s.slice(k * CHUNK, k * CHUNK + CHUNK)])); } } catch { /* Verbindung gerade weg */ }
   }
   receive(d) {
     if (typeof d !== 'string') return; try {
